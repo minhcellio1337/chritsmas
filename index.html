@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101b">
+  <title>Our Christmas Tree</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f1e8;
+      --muted: #bdc8d1;
+      --gold: #f5d487;
+      --glass: rgba(10, 22, 34, .72);
+      --line: rgba(255, 255, 255, .14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(ellipse at 50% 38%, rgba(34, 68, 88, .42), transparent 48%),
+        radial-gradient(ellipse at 50% 100%, #172634 0, #0b1724 35%, #060d16 78%);
+      overflow-x: hidden;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 100svh;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 18px 28px;
+    }
+
+    header { text-align: center; }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font: 600 .72rem/1.2 system-ui, sans-serif;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 4.3rem);
+      font-weight: 400;
+      letter-spacing: .025em;
+      text-shadow: 0 0 32px rgba(245, 212, 135, .2);
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: clamp(.95rem, 2.5vw, 1.12rem);
+    }
+
+    .scene {
+      position: relative;
+      width: min(100%, 760px);
+      height: min(62vh, 650px);
+      min-height: 390px;
+      margin: 5px auto 0;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .scene.dragging { cursor: grabbing; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 24px);
+      color: rgba(231, 238, 241, .7);
+      font: .75rem/1.4 system-ui, sans-serif;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .panel {
+      width: min(100%, 760px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, .16);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      color: var(--gold);
+      font: 600 .72rem/1.2 system-ui, sans-serif;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .themes, .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .file-label {
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px;
+      color: var(--ink);
+      background: rgba(255,255,255,.06);
+      font: 500 .83rem system-ui, sans-serif;
+      cursor: pointer;
+      transition: background .2s, border-color .2s, transform .2s;
+    }
+
+    button:hover, .file-label:hover {
+      border-color: rgba(245, 212, 135, .7);
+      background: rgba(245, 212, 135, .12);
+    }
+
+    button:active, .file-label:active { transform: scale(.97); }
+
+    button[aria-pressed="true"] {
+      border-color: var(--gold);
+      color: #fff2cf;
+      background: rgba(245, 212, 135, .16);
+    }
+
+    .file-label { display: inline-flex; align-items: center; }
+    input[type="file"] { display: none; }
+
+    .wish-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .wish-form input {
+      min-width: 0;
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 999px;
+      outline: none;
+      color: var(--ink);
+      background: rgba(0,0,0,.2);
+      font: .85rem system-ui, sans-serif;
+    }
+
+    .wish-form input:focus { border-color: var(--gold); }
+
+    .countdown {
+      min-height: 1.2em;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font: .8rem system-ui, sans-serif;
+      text-align: center;
+    }
+
+    .message {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(1, 7, 13, .68);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .3s, visibility .3s;
+    }
+
+    .message.open { opacity: 1; visibility: visible; }
+
+    .message-card {
+      position: relative;
+      width: min(100%, 440px);
+      padding: 32px 26px;
+      border: 1px solid rgba(245,212,135,.45);
+      border-radius: 22px;
+      background: linear-gradient(145deg, #172737, #0a1520);
+      box-shadow: 0 24px 90px rgba(0,0,0,.5), 0 0 50px rgba(245,212,135,.08);
+      text-align: center;
+    }
+
+    .message-card h2 { margin: 0 0 12px; color: var(--gold); font-size: 1.7rem; font-weight: 400; }
+    .message-card p { margin: 0; color: #e8e4dc; font-size: 1.1rem; line-height: 1.65; white-space: pre-wrap; }
+    .close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      min-height: 32px;
+      padding: 4px 10px;
+      border: 0;
+      background: transparent;
+      font-size: 1.2rem;
+    }
+
+    @media (max-width: 560px) {
+      .page { padding: 24px 12px 20px; }
+      .scene { height: 53vh; min-height: 340px; }
+      .panel { grid-template-columns: 1fr; gap: 9px; }
+      .card { padding: 12px; }
+      .hint { bottom: 5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">A little winter magic for</p>
+      <h1 id="coupleNames">Two hearts, one Christmas</h1>
+      <p class="subtitle">Our little corner of winter</p>
+    </header>
+
+    <section class="scene" id="scene" aria-label="Interactive Christmas tree. Tap the tree to light it, and tap the star for a message.">
+      <canvas id="treeCanvas"></canvas>
+      <div class="hint">Tap the tree to light it Â· drag to turn Â· tap the star for a surprise</div>
+    </section>
+
+    <section class="panel" aria-label="Tree settings">
+      <div class="card">
+        <h2>Ornament colors</h2>
+        <div class="themes" role="group" aria-label="Choose ornament color theme">
+          <button type="button" data-theme="gold" aria-pressed="true">Gold</button>
+          <button type="button" data-theme="red" aria-pressed="false">Red</button>
+          <button type="button" data-theme="pastel" aria-pressed="false">Pastel</button>
+          <button type="button" data-theme="rainbow" aria-pressed="false">Rainbow</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Make it yours</h2>
+        <div class="actions">
+          <label class="file-label" for="photoInput">ï¼‹ Add photo ornaments</label>
+          <input id="photoInput" type="file" accept="image/*" multiple>
+          <button id="orbitButton" type="button" aria-pressed="true">Pause orbit</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Hang a wish</h2>
+        <form class="wish-form" id="wishForm">
+          <input id="wishInput" maxlength="42" placeholder="Write a little wishâ€¦" aria-label="Your wish" required>
+          <button type="submit">Hang it</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Our Christmas</h2>
+        <div class="countdown" id="countdown" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="message" id="messageOverlay" role="dialog" aria-modal="true" aria-labelledby="messageTitle">
+    <div class="message-card">
+      <button class="close" id="closeMessage" type="button" aria-label="Close">Ã—</button>
+      <h2 id="messageTitle">For you âœ¨</h2>
+      <p id="messageText"></p>
+    </div>
+  </div>
+
+  <script>
+    // Personalize the page here.
+    const CONFIG = {
+      partnerOne: "Name",
+      partnerTwo: "Name",
+      message: "Every season is brighter with you. Merry Christmas, my love. â¤ï¸",
+      date: "2026-12-25"
+    };
+
+    (() => {
+      const canvas = document.getElementById("treeCanvas");
+      const ctx = canvas.getContext("2d");
+      const scene = document.getElementById("scene");
+      const overlay = document.getElementById("messageOverlay");
+      const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      document.getElementById("coupleNames").textContent =
+        `${CONFIG.partnerOne} & ${CONFIG.partnerTwo}`;
+      document.getElementById("messageText").textContent = CONFIG.message;
+
+      let width = 0, height = 0, dpr = 1;
+      let rotation = 0, dragging = false, lastX = 0, moved = false;
+      let lit = false, orbit = !reduceMotion, theme = "gold";
+      let wishes = [], photos = [], snow = [];
+      let starHit = null, treeHit = null;
+
+      const palette = {
+        gold: ["#ffe6a0", "#f6c65b", "#fff4d0", "#d99837"],
+        red: ["#f56f76", "#d84050", "#ffd0bd", "#f6bd60"],
+        pastel: ["#ffd1dc", "#bce6df", "#d9ceff", "#ffe8a3"],
+        rainbow: ["#ff6b6b", "#ffd166", "#06d6a0", "#72b7ff", "#c77dff"]
+      };
+
+      function resize() {
+        const rect = scene.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        snow = Array.from({ length: Math.max(45, Math.floor(width / 7)) }, () => ({
+          x: Math.random() * width, y: Math.random() * height,
+          r: .7 + Math.random() * 2, speed: .3 + Math.random() * .8,
+          drift: (Math.random() - .5) * .35, alpha: .28 + Math.random() * .55
+        }));
+      }
+
+      // Project a point on a gently rotating cone into the canvas.
+      function project(u, level, phase = 0) {
+        const angle = u * Math.PI * 2 + rotation + phase;
+        const radius = level * (width * .30);
+        return {
+          x: width / 2 + Math.cos(angle) * radius,
+          y: height * .12 + level * (height * .72) + Math.sin(angle) * radius * .16,
+          z: Math.sin(angle)
+        };
+      }
+
+      function drawStar(x, y, r, points = 5) {
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const a = -Math.PI / 2 + i * Math.PI / points;
+          const rr = i % 2 ? r * .43 : r;
+          ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function frame(time) {
+        ctx.clearRect(0, 0, width, height);
+        for (const flake of snow) {
+          flake.y += flake.speed;
+          flake.x += flake.drift;
+          if (flake.y > height) { flake.y = -4; flake.x = Math.random() * width; }
+          if (flake.x < 0) flake.x = width;
+          if (flake.x > width) flake.x = 0;
+          ctx.globalAlpha = flake.alpha;
+          ctx.fillStyle = "#eaf3f7";
+          ctx.beginPath(); ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        if (orbit && !dragging) rotation += .0025;
+
+        const baseY = height * .84;
+        // Soft pool of light beneath the tree.
+        const glow = ctx.createRadialGradient(width / 2, baseY, 2, width / 2, baseY, width * .34);
+        glow.addColorStop(0, "rgba(211,232,218,.17)");
+        glow.addColorStop(1, "rgba(211,232,218,0)");
+        ctx.fillStyle = glow; ctx.fillRect(0, baseY - 30, width, 80);
+
+        // Tree silhouette, built from overlapping evergreen boughs.
+        const cx = width / 2, top = height * .13, bottom = height * .84;
+        ctx.save();
+        ctx.translate(cx, 0);
+        ctx.rotate(Math.sin(rotation) * .045);
+        const tiers = 5;
+        for (let i = 0; i < tiers; i++) {
+          const y = top + i * (bottom - top) / tiers;
+          const tierH = (bottom - top) / tiers * 1.45;
+          const half = (i + 1) * width * .063;
+          const grad = ctx.createLinearGradient(-half, y, half, y + tierH);
+          grad.addColorStop(0, "#1d5948"); grad.addColorStop(1, "#09291f");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, y - 5);
+          ctx.lineTo(half, y + tierH);
+          ctx.quadraticCurveTo(0, y + tierH - 10, -half, y + tierH);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+
+        // Trunk
+        ctx.fillStyle = "#68482f";
+        ctx.fillRect(cx - 13, bottom - 4, 26, height * .09);
+
+        starHit = { x: cx, y: top - 7, r: Math.max(18, width * .035) };
+        ctx.save();
+        ctx.shadowColor = "#ffe38a"; ctx.shadowBlur = 24 + Math.sin(time * .004) * 7;
+        ctx.fillStyle = "#ffe9a1"; drawStar(starHit.x, starHit.y, width * .028);
+        ctx.restore();
+
+        // Spiral string lights and ornaments use the same cone projection.
+        treeHit = { x: cx, y: height * .48, r: width * .34 };
+        for (let i = 0; i < 150; i++) {
+          const level = .04 + (i / 150) * .91;
+          const u = i / 150 * 3.6;
+          const p = project(u, level, .0);
+          const twinkle = .55 + .45 * Math.sin(time * .004 + i * 2.1);
+          if (i % 5 === 0) {
+            const colors = palette[theme];
+            ctx.globalAlpha = .7 + twinkle * .3;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath(); ctx.arc(p.x, p.y, 2.3 + twinkle * 1.5, 0, Math.PI * 2); ctx.fill();
+            if (lit) {
+              ctx.globalAlpha = .16 + twinkle * .18;
+              ctx.fillStyle = colors[i % colors.length];
+              ctx.beginPath(); ctx.arc(p.x, p.y, 9 + twinkle * 4, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          if (i % 12 === 0) {
+            const color = palette[theme][Math.floor(i / 12) % palette[theme].length];
+            ctx.globalAlpha = .92;
+            ctx.strokeStyle = "rgba(236,224,192,.65)";
+            ctx.beginPath(); ctx.moveTo(p.x, p.y - 9); ctx.lineTo(p.x, p.y - 3); ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.beginPath(); ctx.arc(p.x, p.y + 2, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,.35)";
+            ctx.beginPath(); ctx.arc(p.x - 2, p.y, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        wishes.forEach((wish, i) => {
+          const p = project(.11 + i * .19, .34 + (i % 4) * .13, .2);
+          ctx.strokeStyle = "rgba(240,220,167,.7)";
+          ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.lineTo(p.x, p.y); ctx.stroke();
+          ctx.fillStyle = "#e8d39b";
+          ctx.fillRect(p.x - 20, p.y, 40, 19);
+          ctx.fillStyle = "#463923";
+          ctx.font = "10px system-ui";
+          const label = wish.length > 7 ? wish.slice(0, 7) + "â€¦" : wish;
+          ctx.textAlign = "center"; ctx.fillText(label, p.x, p.y + 13);
+        });
+
+        photos.forEach((photo, i) => {
+          const p = project(.2 + i * .27, .49 + (i % 3) * .1, .3);
+          ctx.strokeStyle = "rgba(240,220,167,.7)";
+          ctx.beginPath(); ctx.moveTo(p.x, p.y - 22); ctx.lineTo(p.x, p.y - 13); ctx.stroke();
+          ctx.save();
+          ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(photo, p.x - 16, p.y - 16, 32, 32);
+          ctx.restore();
+          ctx.strokeStyle = "#f5d487"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2); ctx.stroke();
+        });
+
+        requestAnimationFrame(frame);
+      }
+
+      scene.addEventListener("pointerdown", e => {
+        dragging = true; moved = false; lastX = e.clientX;
+        scene.classList.add("dragging");
+        scene.setPointerCapture(e.pointerId);
+      });
+      scene.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        if (Math.abs(dx) > 2) moved = true;
+        rotation += dx * .008;
+        lastX = e.clientX;
+      });
+      scene.addEventListener("pointerup", e => {
+        dragging = false; scene.classList.remove("dragging");
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        if (!moved && Math.hypot(x - starHit.x, y - starHit.y) < starHit.r * 1.5) showMessage();
+        else if (!moved && Math.hypot(x - treeHit.x, y - treeHit.y) < treeHit.r) lit = !lit;
+      });
+
+      function showMessage() { overlay.classList.add("open"); }
+      document.getElementById("closeMessage").addEventListener("click", () => overlay.classList.remove("open"));
+      overlay.addEventListener("click", e => { if (e.target === overlay) overlay.classList.remove("open"); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") overlay.classList.remove("open"); });
+
+      document.querySelectorAll("[data-theme]").forEach(button => {
+        button.addEventListener("click", () => {
+          theme = button.dataset.theme;
+          document.querySelectorAll("[data-theme]").forEach(b =>
+            b.setAttribute("aria-pressed", String(b === button)));
+        });
+      });
+
+      document.getElementById("orbitButton").addEventListener("click", e => {
+        orbit = !orbit;
+        e.currentTarget.textContent = orbit ? "Pause orbit" : "Resume orbit";
+        e.currentTarget.setAttribute("aria-pressed", String(orbit));
+      });
+
+      document.getElementById("wishForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const input = document.getElementById("wishInput");
+        const wish = input.value.trim();
+        if (!wish) return;
+        wishes.push(wish);
+        if (wishes.length > 12) wishes.shift();
+        input.value = "";
+      });
+
+      document.getElementById("photoInput").addEventListener("change", e => {
+        [...e.target.files].slice(0, 8 - photos.length).forEach(file => {
+          if (!file.type.startsWith("image/")) return;
+          const image = new Image();
+          image.onload = () => photos.push(image);
+          image.src = URL.createObjectURL(file);
+        });
+        e.target.value = "";
+      });
+
+      function updateCountdown() {
+        const target = new Date(`${CONFIG.date}T00:00:00`);
+        const now = new Date();
+        const output = document.getElementById("countdown");
+        if (Number.isNaN(target.getTime())) { output.textContent = ""; return; }
+        const diff = target - now;
+        if (diff <= 0) {
+          output.textContent = "Merry Christmas! Your surprise is here âœ¨";
+          if (!sessionStorage.getItem("christmasSurpriseShown")) {
+            sessionStorage.setItem("christmasSurpriseShown", "yes");
+            setTimeout(showMessage, 900);
+          }
+          return;
+        }
+        const days = Math.floor(diff / 86400000);
+        const hours = Math.floor(diff / 3600000) % 24;
+        const minutes = Math.floor(diff / 60000) % 60;
+        const seconds = Math.floor(diff / 1000) % 60;
+        output.textContent = `${days} days Â· ${hours} hours Â· ${minutes} minutes Â· ${seconds} seconds until Christmas`;
+      }
+
+      new ResizeObserver(resize).observe(scene);
+      resize();
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
