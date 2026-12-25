@@ -1,63 +1,63 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07101b">
-  <title>Our Christmas Tree</title>
+  <title>Khôi Nguyên &amp; Thanh thủy</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="page">
     <header>
-      <h1 id="coupleNames">Merry Christmas</h1>
-      <p class="subtitle">Make a wish, add a photo, or watch the lights.</p>
+      <h1 id="coupleNames">Khôi Nguyên &amp; Thanh thủy</h1>
+      <p class="subtitle">Gửi một điều ước, treo ảnh kỷ niệm và cùng ngắm cây thông sáng đèn.</p>
     </header>
 
-    <section class="scene" id="scene" aria-label="Interactive Christmas tree. Click the tree to turn on its lights, or click the star to open a message.">
+    <section class="scene" id="scene" aria-label="Cây thông Noel tương tác. Chạm vào cây để bật đèn, hoặc chạm ngôi sao để đọc lời nhắn.">
       <canvas id="treeCanvas"></canvas>
-      <div class="hint">Click the tree for lights | drag to turn | click the star for a message</div>
+      <div class="hint">Chạm cây để bật đèn · Kéo để xoay · Chạm ngôi sao để đọc lời nhắn</div>
     </section>
 
-    <section class="panel" aria-label="Tree settings">
+    <section class="panel" aria-label="Tùy chỉnh cây thông">
       <div class="card">
-        <h2>Colors</h2>
-        <div class="themes" role="group" aria-label="Choose ornament color theme">
-          <button type="button" data-theme="gold" aria-pressed="true">Gold</button>
-          <button type="button" data-theme="red" aria-pressed="false">Red</button>
+        <h2>Màu sắc</h2>
+        <div class="themes" role="group" aria-label="Chọn màu trang trí cây thông">
+          <button type="button" data-theme="gold" aria-pressed="true">Vàng</button>
+          <button type="button" data-theme="red" aria-pressed="false">Đỏ</button>
           <button type="button" data-theme="pastel" aria-pressed="false">Pastel</button>
-          <button type="button" data-theme="rainbow" aria-pressed="false">Rainbow</button>
+          <button type="button" data-theme="rainbow" aria-pressed="false">Cầu vồng</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Photos and rotation</h2>
+        <h2>Ảnh và chuyển động</h2>
         <div class="actions">
-          <label class="file-label" for="photoInput">+ Add photos</label>
+          <label class="file-label" for="photoInput">+ Thêm ảnh</label>
           <input id="photoInput" type="file" accept="image/*" multiple>
-          <button id="orbitButton" type="button" aria-pressed="true">Pause rotation</button>
+          <button id="orbitButton" type="button" aria-pressed="true">Tạm dừng xoay</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Your wish</h2>
+        <h2>Điều ước của bạn</h2>
         <form class="wish-form" id="wishForm">
-          <input id="wishInput" maxlength="42" placeholder="Write a wish..." aria-label="Your wish" required>
-          <button type="submit">Hang it</button>
+          <input id="wishInput" maxlength="42" placeholder="Viết điều ước..." aria-label="Điều ước của bạn" required>
+          <button type="submit">Treo lên</button>
         </form>
       </div>
 
       <div class="card">
-        <h2>Christmas countdown</h2>
+        <h2>Đếm ngược đến Giáng sinh</h2>
         <div class="countdown" id="countdown" aria-live="polite"></div>
       </div>
     </section>
   </main>
 
-  <div class="message" id="messageOverlay" role="dialog" aria-modal="true" aria-labelledby="messageTitle">
+  <div class="message" id="messageOverlay" role="dialog" aria-modal="true" aria-labelledby="messageTitle" aria-hidden="true">
     <div class="message-card">
-      <button class="close" id="closeMessage" type="button" aria-label="Close">×</button>
-      <h2 id="messageTitle">Merry Christmas</h2>
+      <button class="close" id="closeMessage" type="button" aria-label="Đóng">×</button>
+      <h2 id="messageTitle">Giáng sinh an lành</h2>
       <p id="messageText"></p>
     </div>
   </div>
@@ -65,9 +65,9 @@
   <script>
     // Personalize the page here.
     const CONFIG = {
-      partnerOne: "",
-      partnerTwo: "",
-      message: "Merry Christmas. I’m glad I get to share this season with you. ❤️",
+      partnerOne: "Khôi Nguyên",
+      partnerTwo: "Thanh thủy",
+      message: "Chúc chúng mình một mùa Giáng sinh thật ấm áp. Cảm ơn em vì đã làm những ngày bình thường trở nên đặc biệt. ❤️",
       date: "2026-12-25"
     };
 
@@ -263,10 +263,11 @@
         else if (!moved && Math.hypot(x - treeHit.x, y - treeHit.y) < treeHit.r) lit = !lit;
       });
 
-      function showMessage() { overlay.classList.add("open"); }
-      document.getElementById("closeMessage").addEventListener("click", () => overlay.classList.remove("open"));
-      overlay.addEventListener("click", e => { if (e.target === overlay) overlay.classList.remove("open"); });
-      document.addEventListener("keydown", e => { if (e.key === "Escape") overlay.classList.remove("open"); });
+      function showMessage() { overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); }
+      function hideMessage() { overlay.classList.remove("open"); overlay.setAttribute("aria-hidden", "true"); }
+      document.getElementById("closeMessage").addEventListener("click", hideMessage);
+      overlay.addEventListener("click", e => { if (e.target === overlay) hideMessage(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") hideMessage(); });
 
       document.querySelectorAll("[data-theme]").forEach(button => {
         button.addEventListener("click", () => {
@@ -278,7 +279,7 @@
 
       document.getElementById("orbitButton").addEventListener("click", e => {
         orbit = !orbit;
-        e.currentTarget.textContent = orbit ? "Pause orbit" : "Resume rotation";
+        e.currentTarget.textContent = orbit ? "Tạm dừng xoay" : "Tiếp tục xoay";
         e.currentTarget.setAttribute("aria-pressed", String(orbit));
       });
 
@@ -309,7 +310,7 @@
         if (Number.isNaN(target.getTime())) { output.textContent = ""; return; }
         const diff = target - now;
         if (diff <= 0) {
-          output.textContent = "Merry Christmas! Your surprise is here ";
+          output.textContent = "Giáng sinh an lành! Món quà của chúng mình đã đến rồi 🎄";
           if (!sessionStorage.getItem("christmasSurpriseShown")) {
             sessionStorage.setItem("christmasSurpriseShown", "yes");
             setTimeout(showMessage, 900);
@@ -320,7 +321,7 @@
         const hours = Math.floor(diff / 3600000) % 24;
         const minutes = Math.floor(diff / 60000) % 60;
         const seconds = Math.floor(diff / 1000) % 60;
-        output.textContent = `${days} days  |  ${hours} hours  |  ${minutes} minutes  |  ${seconds} seconds until Christmas`;
+        output.textContent = `Còn ${days} ngày · ${hours} giờ · ${minutes} phút · ${seconds} giây đến Giáng sinh`;
       }
 
       new ResizeObserver(resize).observe(scene);
